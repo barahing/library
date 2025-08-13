@@ -9,9 +9,9 @@ import com.hexagonal.library.domain.model.User;
 
 public interface ILoanUseCase {
 
-    void addLoan(List<Book> books, User user, String loanDate, String returnDate, boolean isReturned); 
+    Loan addLoan(Long userId, List<Long> bookIds); 
     void removeLoan(Long loanId);
-    void updateLoan(Long loanId, List<Book> books, User user, String loanDate, String returnDate);
+    void updateLoan(Long loanId, List<Long> books, Long userId, String loanDate, String returnDate);
     List<Loan> listLoans();
     Optional<Loan> getLoanDetails(Long loanId);
     void returnLoan(Long loanId);

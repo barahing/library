@@ -1,5 +1,7 @@
 package com.hexagonal.library.application.services;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
@@ -7,64 +9,87 @@ import org.springframework.stereotype.Service;
 
 import com.hexagonal.library.domain.model.Book;
 import com.hexagonal.library.domain.model.Loan;
-import com.hexagonal.library.domain.model.User;
 import com.hexagonal.library.domain.ports.in.ILoanUseCase;
 import com.hexagonal.library.domain.ports.out.ILoanRepositoryPort;
+import com.hexagonal.library.infraestructure.persistence.adapter.BookRepositoryAdapter;
 
 @Service
 public class LoanService implements ILoanUseCase {
     private final ILoanRepositoryPort loanRepository;
+    private final BookRepositoryAdapter bookRepository;
 
-    public LoanService(ILoanRepositoryPort loanRepository) {
+    public LoanService(ILoanRepositoryPort loanRepository, BookRepositoryAdapter bookRepositoryAdapter) {
         this.loanRepository = loanRepository;
+        this.bookRepository = bookRepositoryAdapter;
     }
 
     @Override
-    public void addLoan(List<Book> books, User user, String loanDate, String returnDate, boolean isReturned) {
-        Loan loan = new Loan(books, user, loanDate, returnDate, isReturned);
-        loanRepository.save(loan);
-        user.setLoans(loan, loanDate, returnDate); // Update user's loans
+    public Loan addLoan(Long userId, List<Long> bookIds) {
+        
+        boolean inventoryChecked = checkTheInventory(bookIds);
+        if (!inventoryChecked) {
+            throw new IllegalArgumentException("One or more books are not available in stock");
+        }
+        else {
+            Loan loanToSave = new Loan();
+            loanToSave.setUser( userId);
+            loanToSave.setBooks(bookIds);
+            loanToSave.setLoanDate(LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy")));
+            updateInventory(bookIds, 1);
+            return loanRepository.save(loanToSave);
+        }
     }
 
     @Override
     public void removeLoan(Long loanId) {
-        Loan loan = loanRepository.findById(loanId)
-            .orElseThrow(() -> new IllegalArgumentException("Loan not found"));
         loanRepository.delete(loanId);
-        User user = loan.getUser();
-        user.getLoans().removeIf(l -> l.getId().equals(loanId)); 
     }
 
     @Override
-    public void updateLoan(Long loanId, List<Book> books, User user, String loanDate, String returnDate) {
-        Loan loan = loanRepository.findById(loanId)
-            .orElseThrow(() -> new IllegalArgumentException("Loan not found"));
+    public void updateLoan(Long loanId, List<Long> books, Long userId, String loanDate, String returnDate) {
+        Optional<Loan> loanToModify = loanRepository.findById(loanId);
+        if (loanToModify.isPresent()) {
+            Loan toUpdateLoan = loanToModify.get();
+            toUpdateLoan.setBooks(books);
+            toUpdateLoan.setUser(userId);
+            toUpdateLoan.setLoanDate(loanDate);
+            toUpdateLoan.setReturnDate(returnDate);
+            loanRepository.save(toUpdateLoan);
+        }
+        else {
+            throw new IllegalArgumentException("Loan not found");
+        }
         
-        // Update loan details
-        loan.setBooks(books); // Assuming Book has a constructor that accepts an ID
-        loan.setUser(user); // Assuming User has a constructor that accepts an ID
-        loan.setLoanDate(loanDate);
-        loan.setReturnDate(returnDate);
-        
-        loanRepository.update(loan);
     }
 
     @Override
     public List<Loan> listLoans() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'listLoans'");
+        return loanRepository.findAll();
     }
 
     @Override
     public Optional<Loan> getLoanDetails(Long loanId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getLoanDetails'");
+        return loanRepository.findById(loanId);
     }
 
     @Override
     public void returnLoan(Long loanId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'returnLoan'");
+       
+        Optional<Loan> loan = loanRepository.findById(loanId);
+        if (loan.get().isReturned()==true) {
+            throw new IllegalArgumentException("Loan with ID " + loanId + " has already been returned");
+        }
+        if (loan.isPresent()) {
+            System.out.println("Returning loan with ID: " + loanId);
+            Loan toUpdateLoan = loan.get();
+            toUpdateLoan.setReturnDate(LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy")));
+            updateInventory(toUpdateLoan.getBooks(), -1);
+            toUpdateLoan.setReturned(true);
+            loanRepository.save(toUpdateLoan);
+        }
+        else {
+            throw new IllegalArgumentException("Loan not found");
+        }
     }
 
     @Override
@@ -77,5 +102,29 @@ public class LoanService implements ILoanUseCase {
     public List<Loan> listBookLoans(Long bookId) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'listBookLoans'");
+    }
+
+    public boolean checkTheInventory (List<Long> bookIds) {
+        for (Long bookId : bookIds) {
+            Book book = bookRepository.findById(bookId)
+                .orElseThrow(() -> new IllegalArgumentException("Book with ID " + bookId + " does not exist"));
+            if (book.getStock() <= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void updateInventory(List<Long> bookIds, int factor) {
+        for (Long bookId : bookIds) {
+            Book book = bookRepository.findById(bookId)
+                .orElseThrow(() -> new IllegalArgumentException("Book with ID " + bookId + " does not exist"));
+            if (book.getStock() > 0) {
+                book.setStock(book.getStock() + (1*factor));
+                bookRepository.save(book);
+            } else {
+                throw new IllegalArgumentException("Book with ID " + bookId + " is out of stock");
+            }
+        }
     }
 }

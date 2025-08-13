@@ -31,7 +31,4 @@ public class UserEntity {
     @Size(min = 10, max = 10, message = "Phone number must contain 10  characters")
     private String phoneNumber;
 
-    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    private List<LoanEntity> loans = new ArrayList<>();
-
 }

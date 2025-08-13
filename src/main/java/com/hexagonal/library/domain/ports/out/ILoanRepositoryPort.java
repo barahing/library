@@ -8,7 +8,6 @@ import com.hexagonal.library.domain.model.Loan;
 public interface ILoanRepositoryPort {
     Loan save(Loan loan);
     void delete(Long loanId);
-    void update(Loan loan);
     List<Loan> findAll();
     Optional<Loan> findById(Long loanId);
     List<Loan> findByUserId(Long userId);

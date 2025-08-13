@@ -35,27 +35,14 @@ public class BookRepositoryAdapter implements IBookRepositoryPort{
 
     @Override
     public List<Book> findAll() {
-        List<BookEntity> bookEntities = jpaBookRepository.findAll();
-        return bookEntities.stream()
-            .map(entity -> new Book(
-                entity.getId(),
-                entity.getTitle(),
-                entity.getAuthor(),
-                entity.getCategory(),
-                entity.getStock()))
+        return jpaBookRepository.findAll().stream()
+            .map(bookMapper::toDomain)
             .toList();
     }
 
     @Override
     public Optional<Book> findById(Long bookId) {
-        return jpaBookRepository.findById(bookId)
-            .map(entity -> new Book(
-                entity.getId(),
-                entity.getTitle(),
-                entity.getAuthor(),
-                entity.getCategory(),
-                entity.getStock()));
+        BookEntity bookEntity = jpaBookRepository.findById(bookId).orElse(null);
+        return bookEntity != null ? Optional.of(bookMapper.toDomain(bookEntity)) : Optional.empty();
     }
-
-
 }

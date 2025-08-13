@@ -13,5 +13,5 @@ public interface IUserUseCase {
     User updateUser(Long userId, User user);    
     List<User> listUsers();
     Optional<User> getUserDetails(Long userId);
-    void addLoanToUser(Long userId, Loan loan, String loanDate, String returnDate);
+    //void addLoanToUser(Long userId, Loan loan, String loanDate, String returnDate);
 }

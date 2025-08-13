@@ -53,7 +53,7 @@ public class UserService implements IUserUseCase {
         return userRepository.findById(userId);
     }
 
-    @Override
+    /*@Override
     public void addLoanToUser(Long userId, Loan loan, String loanDate, String returnDate) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("User not found"));
@@ -63,7 +63,7 @@ public class UserService implements IUserUseCase {
         
         // Save the updated user
         userRepository.update(user);
-    }
+    }*/
 
     
 }
